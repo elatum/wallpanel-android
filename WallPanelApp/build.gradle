@@ -50,7 +50,7 @@ android {
     }
     compileSdkVersion 33
     defaultConfig {
-        applicationId "xyz.wallpanel.app"
+        applicationId "com.elatum.dashpanel"
         minSdkVersion 19
         targetSdkVersion 33
         versionCode versionMajor * 10000 + versionMinor * 1000 + versionPatch * 100 + versionBuild
@@ -84,7 +84,7 @@ android {
         dev {
             dimension "default"
             buildConfigField "String", BASE_ENVIRONMENT, '"DEV_ENVIRONMENT"'
-            applicationId "xyz.wallpanel.app"
+            applicationId "com.elatum.dashpanel"
             versionName "${versionMajor}.${versionMinor}.${versionPatch} Build ${versionBuild}-DEV"
             buildConfigField 'Integer', 'CODE', localProperty('code', '1234')
             buildConfigField 'String', 'HASS_URL', "\"" + localProperty('hassUrl', '') + "\""
@@ -95,13 +95,13 @@ android {
         qa {
             dimension "default"
             buildConfigField "String", BASE_ENVIRONMENT, '"QA_ENVIRONMENT"'
-            applicationId "xyz.wallpanel.app"
+            applicationId "com.elatum.dashpanel"
             versionName "${versionMajor}.${versionMinor}.${versionPatch} Build ${versionBuild}-QA"
         }
         prod {
             dimension "default"
             buildConfigField "String", BASE_ENVIRONMENT, '"PROD_ENVIRONMENT"'
-            applicationId "xyz.wallpanel.app"
+            applicationId "com.elatum.dashpanel"
             versionName "${versionMajor}.${versionMinor}.${versionPatch} Build ${versionBuild}"
             buildConfigField 'Integer', 'CODE', '1234'
             buildConfigField 'String', 'HASS_URL', '""'

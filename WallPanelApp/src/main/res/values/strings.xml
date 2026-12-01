@@ -29,9 +29,9 @@
         <item>"Legacy"</item>
     </string-array>
 
-    <string name="app_name">WallPanel</string>
-    <string name="wallpanel_service_notification_title">WallPanel</string>
-    <string name="wallpanel_service_notification_message">WallPanel Running…</string>
+    <string name="app_name">DashPanel</string>
+    <string name="wallpanel_service_notification_title">DashPanel</string>
+    <string name="wallpanel_service_notification_message">DashPanel Running…</string>
     <string name="title_settings">Settings</string>
     <string name="title_camera_settings">Camera Settings</string>
     <string name="title_mqtt_settings">MQTT Settings</string>
@@ -90,7 +90,7 @@
 
     <string name="text_seconds">%1$s seconds</string>
     <string name="title_camera_test">Camera Test</string>
-    <string name="title_welcome_to_wallpanel">Welcome to WallPanel!</string>
+    <string name="title_welcome_to_wallpanel">Welcome to DashPanel!</string>
     <string name="text_wallpanel_description">Configure the application to have a different \'Dashboard URL\' in the settings.\n\nThe dashboard can be any web page or home automation website. \n\nAfter you launch the dashboard, you may return to the settings by using the device back button.</string>
     <string name="button_launch_settings">Launch Settings</string>
     <string name="toast_camera_permission_granted">Camera permission granted.</string>
@@ -115,7 +115,7 @@
     <string name="title_hardware_acceleration">Hardware Acceleration</string>
     <string name="summary_hardware_acceleration">Works on some devices to speed webpage and camera rendering.</string>
 
-    <string name="mail_to_subject_text">WallPanel Feedback</string>
+    <string name="mail_to_subject_text">DashPanel Feedback</string>
     <string name="mail_subject_text">Send Feedback:</string>
 
     <string name="an_open_source_project_text">An Open Source Project maintained by wonderful people</string>
@@ -176,8 +176,8 @@
 
     <string name="error_mqtt_connection">The MQTT client connection wasn\'t established or was closed unexpectedly. Will try to reconnect.</string>
     <string name="error_mqtt_subscription">Couldn\'t subscribe to the MQTT topics, check the MQTT broker settings or your connection.</string>
-    <string name="text_android_channel_name">WallPanel Running</string>
-    <string name="text_android_channel_description">WallPanel Running…</string>
+    <string name="text_android_channel_name">DashPanel Running</string>
+    <string name="text_android_channel_description">DashPanel Running…</string>
     <string name="text_camera_front">Front</string>
     <string name="text_camera_back">Back</string>
     <string name="toast_camera_source_error">Could not start camera source, you may want to try again.</string>
