@@ -33,6 +33,13 @@ def versionBuild = 0 // bump for dog food builds, public betas, etc.
 // Gradle evaluates EVERY product flavor block regardless of which flavor is being assembled, so
 // these lookups must never throw -- previously they called properties.load() unconditionally and a
 // clean clone failed to configure before compiling a single line.
+// DashPanel versioning. Android only installs an update whose versionCode is higher than the
+// installed one, so CI stamps every build with its run number (DASHPANEL_BUILD). The 20000 base
+// sits above the upstream 0.12.0 formula's 12000 so codes never go backwards.
+def dashpanelBuild = (System.getenv("DASHPANEL_BUILD") ?: "0").toInteger()
+def dashpanelVersionCode = 20000 + dashpanelBuild
+def dashpanelVersionName = "${versionMajor}.${versionMinor}.${versionPatch}-dp.${dashpanelBuild}"
+
 def localProperty(String key, String fallback) {
     def propertiesFile = project.rootProject.file('local.properties')
     if (!propertiesFile.exists()) {
@@ -53,7 +60,7 @@ android {
         applicationId "com.elatum.dashpanel"
         minSdkVersion 19
         targetSdkVersion 33
-        versionCode versionMajor * 10000 + versionMinor * 1000 + versionPatch * 100 + versionBuild
+        versionCode dashpanelVersionCode
         versionName "${versionMajor}.${versionMinor}.${versionPatch}.${versionBuild}"
         multiDexEnabled true
         vectorDrawables.useSupportLibrary = true
@@ -67,8 +74,27 @@ android {
             include "armeabi-v7a", "x86", "arm64-v8a", "x86_64"
         }
     }
+    // DashPanel release signing. CI decodes the keystore from repo secrets and passes its path and
+    // password via env vars. Without them (local builds) release falls back to unsigned, so a
+    // missing secret can never silently produce an APK signed with a throwaway key -- that APK
+    // would refuse to install over existing DashPanel installs.
+    signingConfigs {
+        release {
+            def ks = System.getenv("DASHPANEL_KEYSTORE")
+            if (ks) {
+                storeFile file(ks)
+                storeType "pkcs12"
+                storePassword System.getenv("DASHPANEL_KEYSTORE_PASSWORD")
+                keyAlias "dashpanel"
+                keyPassword System.getenv("DASHPANEL_KEYSTORE_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (System.getenv("DASHPANEL_KEYSTORE")) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -102,7 +128,7 @@ android {
             dimension "default"
             buildConfigField "String", BASE_ENVIRONMENT, '"PROD_ENVIRONMENT"'
             applicationId "com.elatum.dashpanel"
-            versionName "${versionMajor}.${versionMinor}.${versionPatch} Build ${versionBuild}"
+            versionName dashpanelVersionName
             buildConfigField 'Integer', 'CODE', '1234'
             buildConfigField 'String', 'HASS_URL', '""'
             buildConfigField 'String', 'BROKER', '""'

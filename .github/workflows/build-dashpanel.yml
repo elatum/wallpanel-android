@@ -1,0 +1,96 @@
+name: Build DashPanel
+
+# Every push to the dashpanel branch builds a signed prodRelease APK and publishes it as a GitHub
+# Release, so tablets can always fetch the newest build from:
+#   https://github.com/elatum/wallpanel-android/releases/latest/download/DashPanel.apk
+on:
+  push:
+    branches: [dashpanel]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-dashpanel
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DASHPANEL_BUILD: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # AGP 7.3 / Gradle 7.4 / Kotlin 1.6 need JDK 11 (see AGENTS.md).
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-33 build-tools;30.0.3 platform-tools'
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-
+
+      - name: Decode signing key
+        id: key
+        env:
+          KEYSTORE_B64: ${{ secrets.DASHPANEL_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::DASHPANEL_KEYSTORE_B64 secret is not set -- building UNSIGNED, no release will be published."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/dashpanel.p12"
+            echo "DASHPANEL_KEYSTORE=$RUNNER_TEMP/dashpanel.p12" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build prodRelease
+        env:
+          DASHPANEL_KEYSTORE_PASSWORD: ${{ secrets.DASHPANEL_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleProdRelease
+
+      - name: Collect APK
+        run: |
+          apk=$(ls WallPanelApp/build/outputs/apk/prod/release/*universal*.apk | head -1)
+          echo "Built: $apk"
+          mkdir -p dist
+          cp "$apk" dist/DashPanel.apk
+          if [ "${{ steps.key.outputs.signed }}" = "true" ]; then
+            "$ANDROID_HOME/build-tools/30.0.3/apksigner" verify --print-certs dist/DashPanel.apk | head -3
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DashPanel-${{ github.run_number }}
+          path: dist/DashPanel.apk
+
+      - name: Publish release
+        if: steps.key.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="dashpanel-b${{ github.run_number }}"
+          gh release create "$tag" dist/DashPanel.apk \
+            --target "${{ github.sha }}" \
+            --title "DashPanel build ${{ github.run_number }}" \
+            --notes "Version 0.12.0-dp.${{ github.run_number }} from \`${GITHUB_SHA::7}\`: $(git log -1 --format=%s)" \
+            --latest
+
+      - name: Fail if unsigned
+        if: steps.key.outputs.signed != 'true'
+        run: |
+          echo "::error::Build compiled, but was not signed or released. Add the DASHPANEL_KEYSTORE_B64 and DASHPANEL_KEYSTORE_PASSWORD secrets."
+          exit 1
