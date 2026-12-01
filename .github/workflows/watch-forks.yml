@@ -1,0 +1,55 @@
+name: Watch WallPanel forks
+
+# Upstream WallPanel is archived, so fixes now appear in other people's forks. Once a week this
+# lists every fork pushed in the last 8 days, compares it against our master, and opens an issue
+# listing commits we don't have yet. Nothing is merged automatically -- review, then cherry-pick
+# into master and merge master into dashpanel.
+on:
+  schedule:
+    - cron: '17 15 * * 1'   # Mondays 15:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UPSTREAM: TheTimeWalker/wallpanel-android
+      SINCE_DAYS: 8
+    steps:
+      - name: Compare active forks
+        run: |
+          since=$(date -u -d "-${SINCE_DAYS} days" +%Y-%m-%dT%H:%M:%SZ)
+          me="${GITHUB_REPOSITORY}"
+          report=$(mktemp)
+          gh api "repos/$UPSTREAM/forks?sort=newest&per_page=100" --paginate \
+            --jq ".[] | select(.pushed_at > \"$since\") | select(.full_name != \"$me\") | \"\(.full_name) \(.default_branch)\"" |
+          while read -r repo branch; do
+            owner=${repo%%/*}; name=${repo##*/}
+            # Cross-fork compare works because every fork shares the upstream network.
+            commits=$(gh api "repos/$me/compare/master...$owner:$name:$branch" \
+              --jq '.commits[] | "- [`\(.sha[0:7])`](\(.html_url)) \(.commit.committer.date[0:10]) \(.commit.message | split("\n")[0])"' 2>/dev/null) || continue
+            [ -z "$commits" ] && continue
+            {
+              echo "### [$repo](https://github.com/$repo/commits/$branch) (\`$branch\`)"
+              echo "$commits" | tail -30
+              echo
+            } >> "$report"
+          done
+          if [ ! -s "$report" ]; then
+            echo "No forks with new commits since $since."
+            exit 0
+          fi
+          {
+            echo "Forks pushed since $since that have commits not in \`master\`."
+            echo "Older commits listed here may have been reviewed and skipped before."
+            echo
+            echo "To try one locally: \`git fetch https://github.com/OWNER/REPO BRANCH && git cherry-pick SHA\`"
+            echo
+            cat "$report"
+          } > body.md
+          gh issue create -R "$me" --title "Fork updates: week of $(date -u +%Y-%m-%d)" --body-file body.md
