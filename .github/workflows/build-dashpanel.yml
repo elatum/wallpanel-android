@@ -23,15 +23,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # AGP 7.3 / Gradle 7.4 / Kotlin 1.6 need JDK 11 (see AGENTS.md).
+      # Two JDKs, deliberately (see AGENTS.md): sdkmanager refuses to run on anything below 17,
+      # while AGP 7.3 / Gradle 7.4 / Kotlin 1.6 break above 11. Install the SDK under 17, then
+      # switch JAVA_HOME to 11 for the build.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '11'
+          java-version: '17'
 
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platforms;android-33 build-tools;30.0.3 platform-tools'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
 
       - uses: actions/cache@v4
         with:
