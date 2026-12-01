@@ -103,7 +103,7 @@ class AboutFragment : Fragment() {
     companion object {
         // This fork's own repository. Upstream is archived and its site, Play listing and
         // maintainer mailbox are not ours to send users to.
-        const val PROJECT_URL = "https://github.com/dansantee/wallpanel-android"
+        const val PROJECT_URL = "https://github.com/elatum/wallpanel-android"
         const val SUPPORT_URL: String = PROJECT_URL
         const val GITHUB_URL = PROJECT_URL
 
